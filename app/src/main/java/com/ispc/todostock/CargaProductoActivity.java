@@ -109,6 +109,11 @@ public class CargaProductoActivity extends AppCompatActivity {
         tilCategoria = findViewById(R.id.tilCategoria);
         actvCategoria = findViewById(R.id.actvCategoria);
 
+        LimpiarErrorWatcher.aplicar(etNombreProducto, tilNombreProducto);
+        LimpiarErrorWatcher.aplicar(etDescripcion, tilDescripcion);
+        LimpiarErrorWatcher.aplicar(etPrecio, tilPrecio);
+        LimpiarErrorWatcher.aplicar(etCodigo, tilCodigo);
+
         btnGuardar = findViewById(R.id.btnGuardar);
         btnGuardar.setOnClickListener(v -> validarYGuardar());
 

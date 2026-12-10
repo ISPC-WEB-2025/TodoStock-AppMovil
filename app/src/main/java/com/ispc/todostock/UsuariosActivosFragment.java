@@ -172,6 +172,10 @@ public class UsuariosActivosFragment extends Fragment implements UsuarioActivoAd
         etEmail.setText(usuario.email);
         etDni.setText(usuario.dni);
 
+        LimpiarErrorWatcher.aplicar(etNombre, tilNombre);
+        LimpiarErrorWatcher.aplicar(etEmail, tilEmail);
+        LimpiarErrorWatcher.aplicar(etDni, tilDni);
+
         // El rol solo se envía si el Super Administrador elige uno; si no, queda como estaba.
         final Integer[] rolElegido = {null};
         if (SesionManager.getInstance(requireContext()).esSuperadmin()) {
