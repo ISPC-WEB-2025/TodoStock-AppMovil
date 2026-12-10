@@ -1,0 +1,245 @@
+{
+  "info": {
+    "_postman_id": "tk325-registro-api-suite-todostock",
+    "name": "TK325 - Registro API (Validación de Edad y Reglas)",
+    "description": "Pruebas de integración para el endpoint de registro público (/api/usuarios/registro/). Verifica el comportamiento ante usuarios mayores de 18 años y evidencia que el backend remoto no restringe la mayoría de edad (delegando la validación exclusivamente a la App Móvil según TK325 / US07 / TC-REG-02 / TC-REG-03).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "email_mayor",
+      "value": ""
+    },
+    {
+      "key": "dni_mayor",
+      "value": ""
+    },
+    {
+      "key": "email_menor",
+      "value": ""
+    },
+    {
+      "key": "dni_menor",
+      "value": ""
+    },
+    {
+      "key": "email_futuro",
+      "value": ""
+    },
+    {
+      "key": "dni_futuro",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. TC-REG-API-01: Registro Exitoso (Mayor de 18 años)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var randomNum = Math.floor(Math.random() * 900000 + 100000);",
+              "pm.collectionVariables.set('email_mayor', 'mayor_' + randomNum + '@test.com');",
+              "pm.collectionVariables.set('dni_mayor', '3' + randomNum + '1');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code es 201 Created\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "pm.test(\"Content-Type es application/json\", function () {",
+              "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+              "});",
+              "",
+              "pm.test(\"Retorna mensaje de confirmación de cuenta creada\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.have.property(\"mensaje\");",
+              "    pm.expect(jsonData.mensaje).to.include(\"Cuenta creada\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"nombre\": \"Usuario Mayor Test\",\n    \"email\": \"{{email_mayor}}\",\n    \"dni\": \"{{dni_mayor}}\",\n    \"fdn\": \"1995-05-15\",\n    \"password\": \"Password123!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/usuarios/registro/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "usuarios",
+            "registro",
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "name": "2. TC-REG-API-02: Registro con Menor de Edad (Evidencia Backend sin restricción 18+ - TK325)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var randomNum = Math.floor(Math.random() * 900000 + 100000);",
+              "pm.collectionVariables.set('email_menor', 'menor_' + randomNum + '@test.com');",
+              "pm.collectionVariables.set('dni_menor', '9' + randomNum + '2');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code es 201 Created (Backend NO rechaza al menor de edad)\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "pm.test(\"Content-Type es application/json\", function () {",
+              "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+              "});",
+              "",
+              "pm.test(\"Evidencia TK325: El usuario menor fue creado en BD, confirmando que la validación es responsabilidad del cliente móvil\", function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.have.property(\"mensaje\");",
+              "    pm.expect(jsonData.mensaje).to.include(\"Cuenta creada\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"nombre\": \"Usuario Menor Test\",\n    \"email\": \"{{email_menor}}\",\n    \"dni\": \"{{dni_menor}}\",\n    \"fdn\": \"2015-05-10\",\n    \"password\": \"Password123!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/usuarios/registro/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "usuarios",
+            "registro",
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "name": "3. TC-REG-API-03: Registro con Fecha Futura (Año 2050 - Verificación Backend)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var randomNum = Math.floor(Math.random() * 900000 + 100000);",
+              "pm.collectionVariables.set('email_futuro', 'futuro_' + randomNum + '@test.com');",
+              "pm.collectionVariables.set('dni_futuro', '8' + randomNum + '3');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Verificar si Backend rechaza o acepta fecha futura (Status 201 o 400)\", function () {",
+              "    pm.expect([201, 400]).to.include(pm.response.code);",
+              "});",
+              "",
+              "pm.test(\"Content-Type es application/json\", function () {",
+              "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+              "});",
+              "",
+              "if (pm.response.code === 201) {",
+              "    pm.test(\"Evidencia: El backend NO valida fecha futura (creó usuario nacido en 2050)\", function () {",
+              "        var jsonData = pm.response.json();",
+              "        pm.expect(jsonData).to.have.property(\"mensaje\");",
+              "    });",
+              "} else {",
+              "    pm.test(\"Backend rechazó correctamente la fecha futura\", function () {",
+              "        pm.response.to.have.status(400);",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"nombre\": \"Usuario Futuro 2050\",\n    \"email\": \"{{email_futuro}}\",\n    \"dni\": \"{{dni_futuro}}\",\n    \"fdn\": \"2050-01-01\",\n    \"password\": \"Password123!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/usuarios/registro/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "usuarios",
+            "registro",
+            ""
+          ]
+        }
+      }
+    }
+  ]
+}
