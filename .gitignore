@@ -28,10 +28,3 @@ backlog.md
 
 # Configuraciones de VS Code
 .vscode/
-
-# Contexto para agentes de IA (local, no va al repo)
-agents.md
-
-
-# Configuracion local de Claude Code
-.claude/

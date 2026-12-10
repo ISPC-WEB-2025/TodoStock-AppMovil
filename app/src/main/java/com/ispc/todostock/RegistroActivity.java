@@ -85,6 +85,12 @@ public class RegistroActivity extends AppCompatActivity {
                 getString(R.string.registro_error_fecha),
                 getString(R.string.registro_error_edad, Validadores.EDAD_MINIMA));
 
+        LimpiarErrorWatcher.aplicar(etNombre, tilNombre);
+        LimpiarErrorWatcher.aplicar(etEmail, tilEmail);
+        LimpiarErrorWatcher.aplicar(etDni, tilDni);
+        LimpiarErrorWatcher.aplicar(etPassword, tilPassword);
+        LimpiarErrorWatcher.aplicar(etConfirmar, tilConfirmar);
+
         // TK52: abre la pantalla con los términos y la política de privacidad.
         findViewById(R.id.tvVerTerminos).setOnClickListener(v ->
                 startActivity(new Intent(this, TerminosActivity.class)));

@@ -70,6 +70,9 @@ public class EditarPerfilActivity extends AppCompatActivity {
             etFecha.setText(in.getStringExtra(PerfilActivity.EXTRA_FECHA));
         }
 
+        LimpiarErrorWatcher.aplicar(etNombre, tilNombre);
+        LimpiarErrorWatcher.aplicar(etDni, tilDni);
+
         etFecha.setOnClickListener(v -> mostrarSelectorDeFecha());
         btnGuardar.setOnClickListener(v -> intentarGuardar());
     }

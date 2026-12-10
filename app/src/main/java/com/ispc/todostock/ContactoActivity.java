@@ -51,6 +51,11 @@ public class ContactoActivity extends AppCompatActivity {
         tilAsunto = findViewById(R.id.tilAsunto);
         tilMensaje = findViewById(R.id.tilMensaje);
 
+        LimpiarErrorWatcher.aplicar(etNombre, tilNombre);
+        LimpiarErrorWatcher.aplicar(etEmail, tilEmail);
+        LimpiarErrorWatcher.aplicar(etAsunto, tilAsunto);
+        LimpiarErrorWatcher.aplicar(etMensaje, tilMensaje);
+
         btnEnviar = findViewById(R.id.btnEnviar);
         btnEnviar.setOnClickListener(v -> validarYEnviar());
     }
