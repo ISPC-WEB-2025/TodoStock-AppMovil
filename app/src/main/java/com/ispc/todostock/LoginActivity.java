@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.Toast;
 
@@ -36,6 +37,7 @@ public class LoginActivity extends AppCompatActivity {
     private EditText etUsuario;   // Recibe el email (el id se mantiene para no romper la TK92)
     private EditText etPassword;
     private Button btnLogin;
+    private CheckBox cbRecordarSesion;
 
     private CharSequence textoBotonOriginal;
     private LoginViewModel viewModel;
@@ -50,6 +52,7 @@ public class LoginActivity extends AppCompatActivity {
         etUsuario = findViewById(R.id.etUsuario);
         etPassword = findViewById(R.id.etPassword);
         btnLogin = findViewById(R.id.btnLogin);
+        cbRecordarSesion = findViewById(R.id.cbRecordarSesion);
         textoBotonOriginal = btnLogin.getText();
 
         // TK92: limpia el error apenas el usuario modifica el campo
@@ -104,7 +107,7 @@ public class LoginActivity extends AppCompatActivity {
 
     /** Guarda la sesión y abre el menú principal con el nombre y el rol del usuario. */
     private void iniciarSesion(LoginResponse datos) {
-        SesionManager.getInstance(this).guardarSesion(datos);
+        SesionManager.getInstance(this).guardarSesion(datos, cbRecordarSesion.isChecked());
 
         String rol = getString(datos.isEsAdmin() ? R.string.login_rol_admin : R.string.login_rol_empleado);
 
