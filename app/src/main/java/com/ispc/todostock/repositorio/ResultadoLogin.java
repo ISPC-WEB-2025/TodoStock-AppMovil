@@ -16,6 +16,8 @@ public final class ResultadoLogin {
         CREDENCIALES_INCORRECTAS,
         /** 403: la cuenta todavía no fue aprobada por un Administrador. */
         CUENTA_PENDIENTE,
+        /** 403: la cuenta fue desactivada por un Administrador. */
+        CUENTA_DESACTIVADA,
         /** 500 u otro código inesperado, o una respuesta que no se pudo leer. */
         ERROR_SERVIDOR,
         /** No se pudo conectar con el backend (sin internet, timeout). */

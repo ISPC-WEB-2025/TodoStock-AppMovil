@@ -9,6 +9,7 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.Toast;
 
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
@@ -93,7 +94,10 @@ public class LoginActivity extends AppCompatActivity {
                 tilPassword.setError(getString(R.string.login_error_credenciales));
                 break;
             case CUENTA_PENDIENTE:
-                mostrarCuentaPendiente();
+                mostrarDialogoCuentaInactiva(R.string.login_pendiente_titulo, R.string.login_pendiente_mensaje);
+                break;
+            case CUENTA_DESACTIVADA:
+                mostrarDialogoCuentaInactiva(R.string.login_desactivada_titulo, R.string.login_desactivada_mensaje);
                 break;
             case SIN_CONEXION:
                 mostrarMensaje(getString(R.string.login_error_conexion));
@@ -120,10 +124,10 @@ public class LoginActivity extends AppCompatActivity {
         finish();
     }
 
-    private void mostrarCuentaPendiente() {
+    private void mostrarDialogoCuentaInactiva(@StringRes int titulo, @StringRes int mensaje) {
         new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.login_pendiente_titulo)
-                .setMessage(R.string.login_pendiente_mensaje)
+                .setTitle(titulo)
+                .setMessage(mensaje)
                 .setPositiveButton(R.string.login_aceptar, null)
                 .show();
     }

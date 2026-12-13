@@ -4,8 +4,11 @@ import com.ispc.todostock.network.AuthApiService;
 import com.ispc.todostock.network.LoginRequest;
 import com.ispc.todostock.network.LoginResponse;
 
+import org.json.JSONObject;
+
 import java.io.IOException;
 
+import okhttp3.ResponseBody;
 import retrofit2.Response;
 
 /**
@@ -42,7 +45,7 @@ public class AuthRepository {
                 return ResultadoLogin.error(ResultadoLogin.Tipo.CREDENCIALES_INCORRECTAS);
             }
             if (respuesta.code() == 403) {
-                return ResultadoLogin.error(ResultadoLogin.Tipo.CUENTA_PENDIENTE);
+                return ResultadoLogin.error(clasificarError403(respuesta.errorBody()));
             }
             // 500 u otro código, o un 200 sin cuerpo.
             return ResultadoLogin.error(ResultadoLogin.Tipo.ERROR_SERVIDOR);
@@ -54,5 +57,20 @@ public class AuthRepository {
             // El backend respondió algo que no se pudo convertir (JSON con otro formato).
             return ResultadoLogin.error(ResultadoLogin.Tipo.ERROR_SERVIDOR);
         }
+    }
+
+    private ResultadoLogin.Tipo clasificarError403(ResponseBody cuerpoError) {
+        if (cuerpoError == null) {
+            return ResultadoLogin.Tipo.CUENTA_PENDIENTE;
+        }
+        try (ResponseBody body = cuerpoError) {
+            JSONObject json = new JSONObject(body.string());
+            if ("cuenta_desactivada".equals(json.optString("motivo"))) {
+                return ResultadoLogin.Tipo.CUENTA_DESACTIVADA;
+            }
+        } catch (Exception ignored) {
+            // Fallback seguro si el 403 no trae JSON o no incluye "motivo".
+        }
+        return ResultadoLogin.Tipo.CUENTA_PENDIENTE;
     }
 }
