@@ -33,6 +33,7 @@ public final class SesionManager implements ProveedorToken {
     private static final String CLAVE_ES_ADMIN = "es_admin";
     private static final String CLAVE_ES_EMPLEADO = "es_empleado";
     private static final String CLAVE_IS_SUPERUSER = "is_superuser";
+    private static final String CLAVE_RECORDAR_SESION = "recordar_sesion";
 
     private static SesionManager instancia;
 
@@ -40,6 +41,10 @@ public final class SesionManager implements ProveedorToken {
 
     private SesionManager(Context context) {
         this.preferencias = crearPreferenciasCifradas(context.getApplicationContext());
+    }
+
+    SesionManager(SharedPreferences preferencias) {
+        this.preferencias = preferencias;
     }
 
     public static synchronized SesionManager getInstance(Context context) {
@@ -67,6 +72,11 @@ public final class SesionManager implements ProveedorToken {
 
     /** Guarda el token y los datos del usuario después de un login exitoso. */
     public void guardarSesion(LoginResponse datos) {
+        guardarSesion(datos, true);
+    }
+
+    /** Guarda el token, los datos del usuario y si la sesión debe persistir entre aperturas. */
+    public void guardarSesion(LoginResponse datos, boolean recordar) {
         preferencias.edit()
                 .putString(CLAVE_ACCESS, datos.getAccess())
                 .putString(CLAVE_REFRESH, datos.getRefresh())
@@ -76,6 +86,7 @@ public final class SesionManager implements ProveedorToken {
                 .putBoolean(CLAVE_ES_ADMIN, datos.isEsAdmin())
                 .putBoolean(CLAVE_ES_EMPLEADO, datos.isEsEmpleado())
                 .putBoolean(CLAVE_IS_SUPERUSER, datos.isSuperuser())
+                .putBoolean(CLAVE_RECORDAR_SESION, recordar)
                 .apply();
     }
 
@@ -176,6 +187,10 @@ public final class SesionManager implements ProveedorToken {
 
     public boolean esSuperadmin() {
         return preferencias.getBoolean(CLAVE_IS_SUPERUSER, false);
+    }
+
+    public boolean debeRecordarSesion() {
+        return preferencias.getBoolean(CLAVE_RECORDAR_SESION, false);
     }
 
     /** Borra todos los datos de la sesión. Lo usa Cerrar sesión (TK07). */
