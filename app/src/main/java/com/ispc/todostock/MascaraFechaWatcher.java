@@ -17,19 +17,21 @@ public class MascaraFechaWatcher implements TextWatcher {
     private final TextInputLayout textInputLayout;
     private final String errorFormato;
     private final String errorEdad;
+    private final String errorEdadMaxima;
 
     private boolean actualizando = false;
     private String textoAnterior = "";
 
-    public MascaraFechaWatcher(EditText editText, TextInputLayout textInputLayout, String errorFormato, String errorEdad) {
+    public MascaraFechaWatcher(EditText editText, TextInputLayout textInputLayout, String errorFormato, String errorEdad, String errorEdadMaxima) {
         this.editText = editText;
         this.textInputLayout = textInputLayout;
         this.errorFormato = errorFormato;
         this.errorEdad = errorEdad;
+        this.errorEdadMaxima = errorEdadMaxima;
     }
 
-    public static MascaraFechaWatcher aplicar(EditText editText, TextInputLayout textInputLayout, String errorFormato, String errorEdad) {
-        MascaraFechaWatcher watcher = new MascaraFechaWatcher(editText, textInputLayout, errorFormato, errorEdad);
+    public static MascaraFechaWatcher aplicar(EditText editText, TextInputLayout textInputLayout, String errorFormato, String errorEdad, String errorEdadMaxima) {
+        MascaraFechaWatcher watcher = new MascaraFechaWatcher(editText, textInputLayout, errorFormato, errorEdad, errorEdadMaxima);
         editText.addTextChangedListener(watcher);
         editText.setOnFocusChangeListener((v, hasFocus) -> {
             if (!hasFocus) {
@@ -149,6 +151,10 @@ public class MascaraFechaWatcher implements TextWatcher {
         }
         if (!Validadores.esMayorDeEdad(texto)) {
             textInputLayout.setError(errorEdad);
+            return false;
+        }
+        if (!Validadores.esEdadMaximaValida(texto)) {
+            textInputLayout.setError(errorEdadMaxima);
             return false;
         }
         textInputLayout.setError(null);
