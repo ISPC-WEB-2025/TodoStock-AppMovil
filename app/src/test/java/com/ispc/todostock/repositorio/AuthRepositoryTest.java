@@ -11,6 +11,7 @@ import com.ispc.todostock.network.AuthApiService;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
 
+import org.json.JSONObject;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -81,6 +82,61 @@ public class AuthRepositoryTest {
 
         // Assert
         assertEquals(ResultadoLogin.Tipo.ERROR_SERVIDOR, resultado.getTipo());
+        assertNull(resultado.getDatos());
+    }
+
+    // ---------- Caso 403 (distinción por motivo) ----------
+
+    @Test
+    public void login_error403MotivoPendiente_devuelveCuentaPendiente() throws Exception {
+        // Arrange
+        String body = new JSONObject()
+                .put("error", "Cuenta pendiente de aprobación por el administrador.")
+                .put("motivo", "pendiente_aprobacion")
+                .toString();
+        servidor.enqueue(new MockResponse().setResponseCode(403).setBody(body));
+
+        // Act
+        ResultadoLogin resultado = repositorio.login("pendiente@test.com", "Prueba123!");
+
+        // Assert
+        assertEquals(ResultadoLogin.Tipo.CUENTA_PENDIENTE, resultado.getTipo());
+        assertFalse(resultado.esExito());
+        assertNull(resultado.getDatos());
+    }
+
+    @Test
+    public void login_error403MotivoDesactivada_devuelveCuentaDesactivada() throws Exception {
+        // Arrange
+        String body = new JSONObject()
+                .put("error", "Tu cuenta fue desactivada por el administrador.")
+                .put("motivo", "cuenta_desactivada")
+                .toString();
+        servidor.enqueue(new MockResponse().setResponseCode(403).setBody(body));
+
+        // Act
+        ResultadoLogin resultado = repositorio.login("desactivada@test.com", "Prueba123!");
+
+        // Assert
+        assertEquals(ResultadoLogin.Tipo.CUENTA_DESACTIVADA, resultado.getTipo());
+        assertFalse(resultado.esExito());
+        assertNull(resultado.getDatos());
+    }
+
+    @Test
+    public void login_error403SinMotivo_devuelveCuentaPendiente() throws Exception {
+        // Arrange
+        String body = new JSONObject()
+                .put("error", "Cuenta inactiva.")
+                .toString();
+        servidor.enqueue(new MockResponse().setResponseCode(403).setBody(body));
+
+        // Act
+        ResultadoLogin resultado = repositorio.login("inactiva@test.com", "Prueba123!");
+
+        // Assert
+        assertEquals(ResultadoLogin.Tipo.CUENTA_PENDIENTE, resultado.getTipo());
+        assertFalse(resultado.esExito());
         assertNull(resultado.getDatos());
     }
 }

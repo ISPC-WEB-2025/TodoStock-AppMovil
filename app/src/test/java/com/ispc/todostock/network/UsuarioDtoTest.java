@@ -52,4 +52,49 @@ public class UsuarioDtoTest {
         assertFalse(usuario.esPendiente());
         assertFalse(usuario.esActivo());
     }
+
+    @Test
+    public void usuarioAnonimizadoOConFechaBaja_noEsPendiente() {
+        // Arrange
+        UsuarioDto anonimizado = new UsuarioDto();
+        anonimizado.anonimizado = true;
+        anonimizado.isActive = false;
+        anonimizado.rol = null;
+
+        UsuarioDto desactivado = new UsuarioDto();
+        desactivado.isActive = false;
+        desactivado.rol = null;
+        desactivado.fechaBaja = "2026-10-12T10:00:00Z";
+
+        // Act & Assert
+        assertTrue(anonimizado.esAnonimizado());
+        assertFalse(anonimizado.esPendiente());
+        assertFalse(anonimizado.esActivo());
+        assertFalse(anonimizado.esDeshabilitado());
+
+        assertTrue(desactivado.esDeshabilitado());
+        assertFalse(desactivado.esPendiente());
+    }
+
+    @Test
+    public void usuarioConEstadoDelBackend_clasificaCorrectamente() {
+        // Arrange
+        UsuarioDto activo = new UsuarioDto();
+        activo.estado = "activo";
+
+        UsuarioDto pendiente = new UsuarioDto();
+        pendiente.estado = "pendiente";
+
+        UsuarioDto inactivo = new UsuarioDto();
+        inactivo.estado = "inactivo";
+
+        UsuarioDto anonimizado = new UsuarioDto();
+        anonimizado.estado = "anonimizado";
+
+        // Act & Assert
+        assertTrue(activo.esActivo());
+        assertTrue(pendiente.esPendiente());
+        assertTrue(inactivo.esDeshabilitado());
+        assertTrue(anonimizado.esAnonimizado());
+    }
 }
