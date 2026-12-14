@@ -26,23 +26,23 @@
 
 ## 1. Introducción y Propósito
 
-El presente documento constituye el **Plan de Pruebas Integral (Master Test Plan)** para la aplicación móvil **TodoStock Mobile**, desarrollada en Android nativo (Java) consumiendo una arquitectura backend centralizada en Django REST Framework.
+Este documento define el **Plan de Pruebas** para la aplicación móvil **TodoStock Mobile**, desarrollada en Android nativo (Java) y conectada al backend en Django REST Framework.
 
-El objetivo principal de este plan es establecer el marco metodológico, los niveles de prueba, el alcance funcional y no funcional, los criterios de aceptación y suspensión, la matriz de riesgos y la asignación operativa de recursos para verificar y validar de forma continua el incremento del producto a lo largo de los **Sprints 0, 1, 2 (en curso activo) y posteriores (Sprints 3 y 4)**.
+El objetivo es dejar definidos los niveles de prueba, el alcance funcional y no funcional, los criterios de aceptación y suspensión, la matriz de riesgos y la asignación de tareas del equipo para validar el producto durante los Sprints 0, 1, 2 y los ciclos siguientes (Sprints 3 y 4).
 
-### Ecosistema Documental de Calidad
-Para garantizar una gestión ágil y profesional, el ecosistema de QA se divide en tres componentes interconectados:
-1. **Plan de Pruebas (`docs/PLAN_DE_PRUEBAS.md` / Este documento):** Marco rector estratégico (el qué, por qué, cómo, quién y bajo qué criterios se prueba).
-2. **Planilla de Casos de Prueba (Google Sheets / [Testing-y-Calidad](https://github.com/ISPC-WEB-2025/TodoStock-AppMovil/wiki/Testing-y-Calidad)):** Especificación operativa paso a paso de cada caso de prueba (`TC-XX-##`) y registro/log de evidencias de ejecución.
-3. **Tablero Kanban y Wiki de GitHub:** Monitoreo dinámico del avance del sprint, seguimiento de historias de usuario y trazabilidad del ciclo de vida de los bugs reportados.
+### Organización de la Documentación de QA
+La documentación de pruebas se organiza en tres espacios:
+1. **Plan de Pruebas (`docs/PLAN_DE_PRUEBAS.md`):** Qué se prueba, cómo, con qué herramientas, quién ejecuta cada módulo y bajo qué criterios se aprueba.
+2. **Planilla de Casos de Prueba (Google Sheets / [Testing-y-Calidad](https://github.com/ISPC-WEB-2025/TodoStock-AppMovil/wiki/Testing-y-Calidad)):** Detalle paso a paso de cada caso (`TC-XX-##`) y registro de resultados con evidencias.
+3. **Tablero Kanban y Wiki de GitHub:** Seguimiento del sprint, historias de usuario y ciclo de vida de los bugs reportados.
 
-> **Aclaración sobre Plantilla Base del Proyecto:** La pestaña histórica denominada *"Ejemplo Test Case Asistencia Te..."* presente en la planilla compartida corresponde a la plantilla de referencia didáctica provista inicialmente por la cátedra como punto de partida. En el proceso de maduración técnica del equipo hacia el Sprint 2, dicha referencia fue completamente superada y sustituida por las pestañas modulares del proyecto (Login, Registro, Movimientos, Sucursales, Productos, Stock, Contacto y Seguridad), las cuales adoptan la nomenclatura formal unificada (`TC-XX-##`) y trazabilidad estricta a las Historias de Usuario.
+> **Nota sobre la plantilla inicial:** La pestaña *"Ejemplo Test Case Asistencia Te..."* de la planilla compartida corresponde al ejemplo inicial provisto por la cátedra. A partir del Sprint 2 se dejó de usar y se reemplazó por las pestañas por módulo del proyecto (Login, Registro, Movimientos, Sucursales, Productos, Stock, Contacto y Seguridad), usando la nomenclatura `TC-XX-##` vinculada a las Historias de Usuario.
 
 ---
 
 ## 2. Alcance de las Pruebas (Test Scope)
 
-El alcance se estructura de forma evolutiva e incremental cubriendo el ciclo de vida completo del desarrollo:
+El alcance se fue ampliando en cada sprint:
 
 ```
 [Sprint 0 & 1: Mocks y Navegación] ──▶ [Sprint 2: API Real, JWT, Registro y Mínimos Automatización] ──▶ [Sprints 3 & 4: CI/CD, E2E y Cobertura]
@@ -57,8 +57,8 @@ El alcance se estructura de forma evolutiva e incremental cubriendo el ciclo de 
 
 #### B. Sprint 2 (Ciclo Activo en Ejecución — Cierre 13/10)
 * **Autenticación y Menú por Roles (US01 / #55):**
-  * Login contra API REST (`POST /api/usuarios/login/`) recibiendo Access y Refresh JWT.
-  * Almacenamiento seguro del token en `EncryptedSharedPreferences` (`SesionManager`).
+  * Login contra API REST (`POST /api/usuarios/login/`) recibiendo Access y Refresh JWT, con diferenciación de respuestas HTTP `403` por `motivo` (`pendiente_aprobacion` vs. `cuenta_desactivada`, #334).
+  * Almacenamiento seguro del token en `EncryptedSharedPreferences` (`SesionManager`), con opción "Recordar mi sesión" (#332).
   * Inyección automática del header `Authorization: Bearer <token>` mediante `AuthInterceptor`.
   * Diferenciación de vistas en Menú Principal según rol (`Administrador` vs. `Empleado`).
   * Cierre de sesión seguro con invalidación de estado local y borrado de tokens.
@@ -86,7 +86,7 @@ El alcance se estructura de forma evolutiva e incremental cubriendo el ciclo de 
   * **Regla de Edad Mínima (#221):** Validación estricta que exige ser mayor o igual a 18 años para solicitar cuenta.
 * **Legislación y Protección de Datos Personales (US11 / #67):**
   * Lectura y aceptación obligatoria de Términos y Condiciones y Política de Privacidad antes del registro.
-  * Funcionalidad de autoservicio *"Darme de baja"* (`DELETE /api/usuarios/me/`) con confirmación modal y deslogueo.
+  * Funcionalidad de autoservicio *"Darme de baja"* (`DELETE /api/usuarios/me/`) con confirmación modal de baja definitiva, anonimización de datos personales y deslogueo (#334).
 * **Ciberseguridad y Auditoría (RNF-SEG / #68):**
   * Casos de prueba `TC-SEG-01` a `TC-SEG-05`: expiración de sesión, fortaleza de contraseñas, control de accesos (401/403), protección contra fuerza bruta y registro en tabla `LogAuditoria`.
 * **Mínimos indispensables de Automatización (Épica #200 / MIN-AUT):**
@@ -136,9 +136,12 @@ La estrategia se basa en la pirámide de automatización de pruebas de software,
   * `ValidadoresTest.java`: Batería de pruebas unitarias sobre la clase `Validadores` cubriendo contraseñas, DNI, fecha, edad mínima (18 años) y cantidades/sucursales de movimientos (`AUT-UNIT-01`, `AUT-UNIT-03`, `AUT-UNIT-04`).
   * `StockItemTest.java` (`AUT-UNIT-02` / #114): Suite de pruebas unitarias locales con patrón AAA sobre el cálculo de stock bajo (`stockMinimo > 0 && cantidad <= stockMinimo`), umbrales de alerta visual y mapeo de `StockSucursalDto` a `StockItem`.
   * `LoginViewModelTest.java` (`AUT-UNIT-02` / #202): Caso feliz (credenciales correctas emiten estado `Exito`) y caso de error (credenciales inválidas emiten estado `Error`), aislando el repositorio con `@Mock` y verificando `LiveData` y llamadas de comportamiento (`verify`).
+  * `SesionManagerTest.java` (#332): Tests unitarios locales en JVM con JUnit 4, Mockito y patrón AAA que validan la expiración de tokens JWT, la preferencia "Recordar mi sesión" (`true`/`false`), la compatibilidad de `guardarSesion(datos)` y la limpieza en `cerrarSesion()`.
   * `MovimientoRequestTest.java` (`AUT-UNIT-05` / #302): Suite de pruebas unitarias locales en JVM con JUnit 4 y patrón AAA que valida la correcta construcción y serialización JSON de los payloads de `MovimientoRequest` (Traslado, Entrada/Ingreso, Salida/Venta, Salida/Merma) y partición de equivalencia/valores límite en cantidad.
   * `BajaDeProductoTest.java` (`AUT-UNIT-06` / #319): Suite de pruebas unitarias locales con patrón AAA que valida la detección de la marca `[INACTIVO]` y la exclusión de productos inactivos en selectores de movimientos.
   * `MascaraFechaWatcherTest.java` (#325): Suite de pruebas unitarias locales en JVM con JUnit 4 y patrón AAA que valida el formateo interactivo de fecha (`dd/MM/yyyy`), la inserción automática y borrado seguro de barras separadoras sin bucles, la normalización de texto pegado y el truncado a 10 caracteres.
+  * `UsuarioDtoTest.java` (#334): Suite de pruebas unitarias locales en JVM con JUnit 4 y patrón AAA que valida la clasificación de los 4 estados del ciclo de vida del usuario (`activo`, `pendiente`, `inactivo` y `anonimizado`) y el fallback con `fecha_baja`.
+  * `ErrorApiParserTest.java` (#335): Suite de pruebas unitarias locales en JVM con JUnit 4 y patrón AAA que valida el desempaquetado del objeto `"detalle"` en respuestas HTTP `400`/`403`, el fallback a claves en raíz, la prioridad de mensajes específicos y la normalización de mensajes de duplicados.
 
 ### 3.2 Nivel 2: Integración de Red y Contratos API (`AUT-NET-01` y `AUT-NET-02`)
 * **Herramienta:** `MockWebServer` (Square).
@@ -146,6 +149,7 @@ La estrategia se basa en la pirámide de automatización de pruebas de software,
 * **Casos mandatorios:**
   1. **Respuesta HTTP 200 (Mock exitoso):** Simula una respuesta JSON válida del backend y comprueba que Retrofit y Gson deserialicen correctamente las entidades del modelo.
   2. **Respuesta HTTP 500 (Manejo de error de servidor):** Simula un error interno del servidor y valida que la capa de repositorio capture la excepción adecuadamente sin provocar un *crash* (ANR o excepción no controlada).
+  3. **Respuestas HTTP 403 diferenciadas y filtros de consulta (`AuthRepositoryTest.java` y `UsuarioApiServiceTest.java` / #334):** Verifica la distinción de `motivo` en `403` de login (`pendiente_aprobacion`, `cuenta_desactivada` y fallback) y el envío de filtros `?estado=activos` / `?estado=pendientes` con campos nullables.
 
 ### 3.3 Nivel 3: Pruebas de API Backend (Caja Negra Independiente)
 * **Herramienta:** Colecciones de Postman ejecutadas contra el backend desplegado en Alwaysdata.
@@ -201,16 +205,16 @@ Para dar por concluido el ciclo de pruebas del Sprint 2 se exige:
 * Todos los defectos clasificados como Críticos o Altos corregidos o formalmente documentados con plan de contingencia aceptado.
 
 ### 4.5 Versionado, Trazabilidad Histórica y Re-ejecuciones entre Sprints
-Para garantizar la trazabilidad longitudinal y la auditoría exigida por la cátedra e ISTQB, se define la siguiente norma prescriptiva para todo caso que requiera re-ejecución:
-1. **Preservación inmutable de la historia:** Bajo ninguna circunstancia se sobrescriben ni eliminan las filas de ejecuciones anteriores. Toda corrida previa (con su fecha, resultado obtenido, estado original y evidencias) permanece registrada en la planilla como testimonio del estado del software en ese momento.
-2. **Nomenclatura de re-ejecuciones e intentos:** Cuando un caso se vuelva a ejecutar en un sprint posterior (por pruebas de regresión) o tras la resolución de un defecto reportado, se debe incorporar una nueva fila en la planilla conservando el identificador base y especificando el número de intento o iteración (ej. agregando `(segundo intento)` o la referencia al sprint correspondiente).
-3. **Encadenamiento y trazabilidad:** Toda re-ejecución debe consignar en su campo de observaciones la referencia explícita al intento anterior y al Issue de defecto vinculado si corresponde, documentando si la corrección fue efectiva para auditar el ciclo de vida del software.
+Para mantener el historial completo de pruebas cuando un caso se vuelve a ejecutar:
+1. **No borrar ejecuciones previas:** Nunca se sobrescriben ni eliminan filas anteriores. Cada corrida queda registrada en la planilla con su fecha, resultado, estado original y evidencias.
+2. **Registro de re-ejecuciones:** Al volver a probar un caso en otro sprint (regresión) o después de corregir un bug, se agrega una fila nueva conservando el ID base e indicando el intento o sprint (ej. `(segundo intento)`).
+3. **Referencia al intento anterior:** En las observaciones de la nueva fila se referencia el intento previo y el Issue del bug corregido, indicando si el cambio resolvió el problema.
 
 ---
 
 ## 5. Protocolo de Gestión y Ciclo de Vida de Defectos (Bug Lifecycle)
 
-El equipo aplica de forma rigurosa la segregación de funciones entre desarrollo y verificación para evitar sesgos:
+Para evitar sesgos, quien programa un cambio no valida sus propias correcciones:
 
 ```mermaid
 flowchart LR
@@ -227,9 +231,9 @@ flowchart LR
 ### Reglas Operativas Fundamentales:
 1. **Un bug, un Issue:** Cada defecto detectado se reporta individualmente en GitHub Issues con la etiqueta `bug`, indicando pasos de reproducción, resultado esperado vs. obtenido, componente afectado y el ID del caso (`TC-XX-##`).
 2. **Prohibición de auto-cierre:** **Quien programa la solución técnica NO cierra el Issue.** Al completar el código y crear el Pull Request, el desarrollador mueve la tarjeta en el Kanban a la columna **`Testing (QA)`**.
-3. **Reverificación por el tester original:** El integrante que detectó y ejecutó el caso originalmente es el único facultado para realizar la re-ejecución.
-4. **Cierre formal:** Si la prueba es exitosa, el tester actualiza el estado a `PASS` en la planilla, documenta la evidencia, actualiza la Matriz de Trazabilidad de Requisitos (RTM) y traslada el Issue a **`Done`**.
-5. **Regresión obligatoria:** Tras cada corrección confirmada, es obligatorio volver a ejecutar todos los casos de prueba adyacentes del mismo módulo para certificar que el cambio no introdujo efectos colaterales.
+3. **Reverificación por el tester original:** El integrante que detectó el bug y ejecutó el caso originalmente es quien vuelve a correr la prueba.
+4. **Cierre:** Si la prueba pasa, el tester actualiza el estado a `PASS` en la planilla, adjunta la evidencia, actualiza la Matriz de Trazabilidad (RTM) y mueve el Issue a **`Done`**.
+5. **Regresión:** Después de cada corrección confirmada, se vuelven a ejecutar los casos relacionados del mismo módulo para verificar que el cambio no rompió otra funcionalidad.
 
 ---
 
@@ -250,7 +254,7 @@ flowchart LR
 * **Servidor Local (Desarrollo / Contingencia):** Django corriendo en `http://127.0.0.1:8000/`, accesible desde el emulador Android mediante la IP alias `http://10.0.2.2:8000/` configurada en `local.properties`.
 
 ### 6.4 Herramientas de Calidad y Software de Soporte
-* **Frameworks de Testing:** JUnit 4.13.2, Mockito Core 5.3.1, MockWebServer (OkHttp 4.11.0), AndroidX Test Core, Espresso Core 3.5.1, Espresso Accessibility.
+* **Frameworks de Testing:** JUnit 4.13.2, Mockito Core 4.11.0, MockWebServer (OkHttp 4.12.0), AndroidX Test Core, Espresso Core 3.5.1, Espresso Accessibility.
 * **Inspección de Accesibilidad:** Google Accessibility Scanner app y Accessibility Testing Framework.
 * **Pruebas de Red y API:** Postman v10 / Newman CLI.
 * **Gestión y Control de Versiones:** Git, GitHub CLI (`gh`), GitHub Projects (Kanban de 5 columnas: Product Backlog, ToDo, In Progress, Testing (QA), Done).
@@ -317,14 +321,15 @@ Para dar cumplimiento a las buenas prácticas de QA y a la consigna académica, 
 
 | Historia de Usuario (HU) | Criterio de Aceptación (CA) | Tareas (TK) | Casos de Prueba / Tests Automatizados Asociados |
 |---|---|---|---|
-| **US01: Login y Menú** | Credenciales válidas acceden según rol; datos vacíos bloquean; cierre de sesión borra token. | TK05, TK07, TK48, TK92 | `TC-L-01`, `TC-L-02`, `TC-L-03`, `TC-L-04`<br>`LoginViewModelTest` (`AUT-UNIT-02`)<br>Espresso Login Flow (`AUT-UI-01`) |
+| **US01: Login y Menú** | Credenciales válidas acceden según rol; datos vacíos bloquean; diferenciación `403` por motivo; opción "Recordar mi sesión" controla persistencia; cierre de sesión borra token. | TK05, TK07, TK48, TK92, #332, #334 | `TC-L-01`, `TC-L-02`, `TC-L-03`, `TC-L-04`<br>`LoginViewModelTest` (`AUT-UNIT-02`)<br>`AuthRepositoryTest` (`403` por motivo)<br>`SesionManagerTest`<br>Espresso Login Flow (`AUT-UI-01`) |
 | **US02: Sucursales** | Listado real desde API; selección transfiere ID por Intent. | TK12 | `TC-SSUC-01`, `TC-SSUC-02` |
 | **US03: Stock** | Stock en tiempo real; alerta visual si está bajo el umbral. | TK16, TK17, TK61 | `TC-STK-01`, `TC-STK-02`<br>`StockItemTest` (`AUT-UNIT-02`) |
 | **US04: Contacto** | Formulario valida y envía mensaje exitosamente a soporte. | TK42 | `TC-C-01` |
 | **US05 & US09: Productos** | Solo Admin da de alta/edita/elimina; código único; campos obligatorios; exclusión de inactivos. | TK23, TK38, TK39, TK93, TK122 | `TC-CP-01`, `TC-CP-02`<br>`BajaDeProductoTest` (`AUT-UNIT-06`) |
 | **US06: Movimientos** | Traslado atómico (origen != destino); Ingreso restringido a Casa Central; Salida por venta; Mermas/Roturas; cantidad > 0 y stock suficiente; buscador integrado de producto; exclusión de inactivos. | TK27, TK115, TK116, TK117, TK118, TK122 | `TC-MOV-001` a `TC-MOV-011`<br>`MovimientoRequestTest` (`AUT-UNIT-05`)<br>`BajaDeProductoTest` (`AUT-UNIT-06`)<br>`ValidadoresTest#cantidadValida`<br>`ValidadoresTest#origenYDestinoDistintos` |
 | **US07: Registro** | Alta con cuenta pendiente; DNI 7/8 dígitos; password robusta; mayor de 18 años; máscara y validación temprana de fecha. | TK34, TK35, TK47, TK60, #325 | `TC-REG-API-01..05`<br>`ValidadoresTest` (15 tests de contraseñas, DNI, fecha y edad)<br>`MascaraFechaWatcherTest` (10 tests de máscara y formato)<br>`TC-REG-EDAD-01..02`<br>`TC-REG-01..04` |
-| **US11: Legislación** | Términos obligatorios antes de registro; opción 'Darme de baja' borra sesión y audita. | TK52 | `TC-SEG-05` (Parte 1 y 2) |
+| **US08: Gestión de usuarios** | Listado filtrado por estado (`activos`/`pendientes`); exclusión de anonimizados; edición, baja administrativa y mapeo de errores `400` (`detalle`) por campo. | TK37, TK109, #334, #335 | `UsuarioDtoTest`<br>`UsuarioApiServiceTest`<br>`ErrorApiParserTest` |
+| **US11: Legislación** | Términos obligatorios antes de registro; opción 'Darme de baja' definitiva con anonimización de datos personales, borrado de sesión y auditoría. | TK52, #334 | `TC-SEG-05` (Parte 1 y 2) |
 | **RNF-SEG: Seguridad** | Expiración de token; protección fuerza bruta; tabla LogAuditoria. | TK46, TK49, TK51 | `TC-SEG-01`, `TC-SEG-02`, `TC-SEG-03`, `TC-SEG-04`, `TC-SEG-05` |
 
 ### 9.3 Especificación de Casos de Prueba: Módulo Movimientos Ampliado (Sprint 2 / TK118)
@@ -340,11 +345,11 @@ Para dar cumplimiento a las buenas prácticas de QA y a la consigna académica, 
 
 ## 10. Roadmap de Evolución y Escalabilidad (Sprints 3 y 4)
 
-El plan no concluye en el Sprint 2; establece el camino incremental de maduración técnica de QA conforme al plan de cátedra:
+A continuación se resumen los próximos pasos planificados para QA en los siguientes sprints:
 
 ```mermaid
 timeline
-    title Roadmap de Maduración de Calidad (TodoStock Mobile)
+    title Roadmap de Calidad (TodoStock Mobile)
     Sprint 1 : Navegabilidad básica : Mocks de datos : Pruebas manuales exploratorias
     Sprint 2 : API REST centralizada : JWT y Roles : Mínimos de Automatización (JUnit + MockWebServer + Espresso + Scanner) : Matriz de Ejecución Cruzada
     Sprint 3 : Ampliar a 15+ tests unitarios : Métricas de cobertura con JaCoCo : MockWebServer avanzado (takeRequest/404/timeouts) : Postman + Newman CLI : Pipeline CI en GitHub Actions (CI-01)
@@ -362,6 +367,6 @@ timeline
 
 ### 10.2 Sprint 4: Sistema, E2E y Accesibilidad Completa
 * **Pruebas de Sistema con UI Automator (`AUT-SYS-01/02`):** Automatizar la interacción con diálogos del sistema operativo (permisos de notificaciones o almacenamiento).
-* **Pruebas End-to-End con Appium (`AUT-E2E-01`):** Diseñar y ejecutar una suite de pruebas smoke sobre el archivo binario empaquetado (APK en release) simulando la experiencia de usuario final en caja negra absoluta.
+* **Pruebas End-to-End con Appium (`AUT-E2E-01`):** Diseñar y ejecutar una suite de pruebas smoke sobre el archivo binario empaquetado (APK en release) probando la app como usuario final en caja negra.
 * **Auditoría Integral de Accesibilidad:** Ejecución de checklist manual exhaustivo con lector de pantalla **TalkBack**, verificación de fuentes escalables (`sp`), contraste WCAG AA/AAA y soporte en múltiples orientaciones.
 * **Pipeline CI/CD Completo (`CI-02/03`):** Pipeline automatizado que levante emuladores Android en runner para ejecutar tests instrumentados de Espresso, publicar reportes HTML como artefactos y validar compilación final de release.

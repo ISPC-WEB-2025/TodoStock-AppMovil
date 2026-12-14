@@ -36,6 +36,7 @@ public final class Validadores {
 
     /** Formato en que el backend espera la fecha (campo "fdn"). */
     public static final String FORMATO_FECHA_API = "yyyy-MM-dd";
+    public static final int EDAD_MAXIMA = 120;
 
     // Misma expresión que usa la web para el email.
     private static final Pattern EMAIL =
@@ -111,6 +112,10 @@ public final class Validadores {
     public static boolean fechaNacimientoValida(String fechaPantalla) {
         return fechaNacimientoValida(fechaPantalla, new Date());
     }
+    /** Edad maxima */
+    public static boolean esEdadMaximaValida(String fechaPantalla) {
+        return esEdadMaximaValida(fechaPantalla, new Date());
+    }
 
     /** Igual que la anterior, pero recibe "hoy" para poder testearla. */
     public static boolean fechaNacimientoValida(String fechaPantalla, Date hoy) {
@@ -141,6 +146,24 @@ public final class Validadores {
         Date fecha = parsear(fechaPantalla);
         if (fecha == null) return null;
         return new SimpleDateFormat(FORMATO_FECHA_API, Locale.US).format(fecha);
+    }
+    /** Edad maxima */
+    public static boolean esEdadMaximaValida(String fechaPantalla, Date hoy) {
+        Date fecha = parsear(fechaPantalla);
+        if (fecha == null) return false;
+        Calendar cumpleLimite = Calendar.getInstance();
+        cumpleLimite.setTime(fecha);
+        cumpleLimite.add(Calendar.YEAR, EDAD_MAXIMA + 1);
+        return cumpleLimite.getTime().after(hoy);
+    }
+
+    /** #336: fecha de nacimiento más antigua que se acepta (para el selector de fecha). */
+    public static Date fechaNacimientoMinima(Date hoy) {
+        Calendar minima = Calendar.getInstance();
+        minima.setTime(hoy);
+        minima.add(Calendar.YEAR, -(EDAD_MAXIMA + 1));
+        minima.add(Calendar.DAY_OF_MONTH, 1);
+        return minima.getTime();
     }
 
     // ---------- Movimientos (TK26 / TK27) ----------

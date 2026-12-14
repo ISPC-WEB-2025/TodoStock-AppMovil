@@ -29,6 +29,7 @@ import org.json.JSONObject;
 import java.util.Calendar;
 import java.util.Iterator;
 import java.util.Locale;
+import java.util.Date;
 
 import okhttp3.ResponseBody;
 import retrofit2.Call;
@@ -70,6 +71,9 @@ public class EditarPerfilActivity extends AppCompatActivity {
             etFecha.setText(in.getStringExtra(PerfilActivity.EXTRA_FECHA));
         }
 
+        LimpiarErrorWatcher.aplicar(etNombre, tilNombre);
+        LimpiarErrorWatcher.aplicar(etDni, tilDni);
+
         etFecha.setOnClickListener(v -> mostrarSelectorDeFecha());
         btnGuardar.setOnClickListener(v -> intentarGuardar());
     }
@@ -90,8 +94,14 @@ public class EditarPerfilActivity extends AppCompatActivity {
             String[] p = actual.split("/");
             cal.set(Integer.parseInt(p[2]), Integer.parseInt(p[1]) - 1, Integer.parseInt(p[0]));
         }
+        // #336: el selector tampoco deja elegir una fecha más antigua que la edad máxima.
+        Calendar minFecha = Calendar.getInstance();
+        minFecha.setTime(Validadores.fechaNacimientoMinima(new Date()));
         if (cal.after(maxFecha)) {
             cal = (Calendar) maxFecha.clone();
+        }
+        if (cal.before(minFecha)) {
+            cal = (Calendar) minFecha.clone();
         }
         DatePickerDialog dialogo = new DatePickerDialog(this,
                 (view, anio, mes, dia) -> {
@@ -100,6 +110,7 @@ public class EditarPerfilActivity extends AppCompatActivity {
                 },
                 cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH));
         dialogo.getDatePicker().setMaxDate(maxFecha.getTimeInMillis());
+        dialogo.getDatePicker().setMinDate(minFecha.getTimeInMillis());
         dialogo.show();
     }
 
@@ -125,8 +136,15 @@ public class EditarPerfilActivity extends AppCompatActivity {
         } else if (!Validadores.esMayorDeEdad(fecha)) {
             tilFecha.setError(getString(R.string.registro_error_edad, Validadores.EDAD_MINIMA));
             valido = false;
-        }
-        if (!valido) return;
+    } else if (!Validadores.esMayorDeEdad(fecha)) {
+        tilFecha.setError(getString(R.string.registro_error_edad, Validadores.EDAD_MINIMA));
+        valido = false;
+    } else if (!Validadores.esEdadMaximaValida(fecha)) {
+        // #336: edad máxima, misma regla que el backend.
+        tilFecha.setError(getString(R.string.registro_error_edad_maxima, Validadores.EDAD_MAXIMA));
+        valido = false;
+    }
+if (!valido) return;
 
         SesionManager sesion = SesionManager.getInstance(this);
         if (!sesion.haySesion()) {

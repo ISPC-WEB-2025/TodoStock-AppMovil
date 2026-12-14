@@ -26,6 +26,7 @@
     <string name="registro_error_dni">El DNI debe tener 7 u 8 dígitos, sin puntos.</string>
     <string name="registro_error_fecha">Ingresá una fecha válida (dd/mm/aaaa).</string>
     <string name="registro_error_edad">Tenés que ser mayor de %1$d años para registrarte.</string>
+    <string name="registro_error_edad_maxima">La fecha de nacimiento no puede superar los %1$d años.</string>
     <string name="registro_error_password">La contraseña debe %1$s.</string>
     <string name="registro_error_password_espacios">La contraseña no debe tener espacios.</string>
     <string name="registro_password_y">e</string>

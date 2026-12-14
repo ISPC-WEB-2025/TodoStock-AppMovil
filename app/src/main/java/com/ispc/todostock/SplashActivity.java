@@ -24,9 +24,10 @@ public class SplashActivity extends AppCompatActivity {
 
                 SesionManager sesion = SesionManager.getInstance(SplashActivity.this);
                 Intent intent;
-                if (sesion.haySesion()) {
+                if (sesion.haySesion() && sesion.debeRecordarSesion()) {
                     intent = new Intent(SplashActivity.this, MenuPrincipalActivity.class);
                 } else {
+                    sesion.cerrarSesion();
                     intent = new Intent(SplashActivity.this, LoginActivity.class);
                 }
                 startActivity(intent);

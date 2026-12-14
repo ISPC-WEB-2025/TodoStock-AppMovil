@@ -337,4 +337,56 @@ public class ValidadoresTest {
         assertFalse(aceptaIguales);
         assertTrue(aceptaDistintas);
     }
+    /**
+     * #336 - Valor límite de la edad máxima. Misma regla que el backend: con 120 años cumplidos
+     * (incluso 120 años y un día) se acepta, y se rechaza desde que cumple 121.
+     */
+    @Test
+    public void edadMaxima_valorLimite_rechazaDesdeLos121AniosCumplidos() throws Exception {
+        // Arrange
+        Date hoy = new SimpleDateFormat("dd/MM/yyyy", Locale.US).parse("07/10/2026");
+        String cumple120Hoy = "07/10/1906";
+        String ciento20YUnDia = "06/10/1906";
+        String cumple121Hoy = "07/10/1905";
+        String cumple121Manana = "08/10/1905";
+        String adulto = "10/05/1995";
+        String fechaInvalida = "31/02/1950";
+
+        // Act
+        boolean aceptaCumple120Hoy = Validadores.esEdadMaximaValida(cumple120Hoy, hoy);
+        boolean aceptaCiento20YUnDia = Validadores.esEdadMaximaValida(ciento20YUnDia, hoy);
+        boolean aceptaCumple121Hoy = Validadores.esEdadMaximaValida(cumple121Hoy, hoy);
+        boolean aceptaCumple121Manana = Validadores.esEdadMaximaValida(cumple121Manana, hoy);
+        boolean aceptaAdulto = Validadores.esEdadMaximaValida(adulto, hoy);
+        boolean aceptaFechaInvalida = Validadores.esEdadMaximaValida(fechaInvalida, hoy);
+        boolean aceptaNula = Validadores.esEdadMaximaValida(null, hoy);
+
+        // Assert
+        assertTrue(aceptaCumple120Hoy);
+        assertTrue(aceptaCiento20YUnDia);
+        assertFalse(aceptaCumple121Hoy);
+        assertTrue(aceptaCumple121Manana);
+        assertTrue(aceptaAdulto);
+        assertFalse(aceptaFechaInvalida);
+        assertFalse(aceptaNula);
+    }
+
+    /** #336 - La fecha mínima del selector es la más antigua que todavía se acepta. */
+    @Test
+    public void fechaNacimientoMinima_esLaMasAntiguaQueSeAcepta() throws Exception {
+        // Arrange
+        SimpleDateFormat formato = new SimpleDateFormat("dd/MM/yyyy", Locale.US);
+        Date hoy = formato.parse("07/10/2026");
+
+        // Act
+        String minima = formato.format(Validadores.fechaNacimientoMinima(hoy));
+        boolean aceptaLaMinima = Validadores.esEdadMaximaValida(minima, hoy);
+        boolean aceptaUnDiaAntes = Validadores.esEdadMaximaValida("07/10/1905", hoy);
+
+        // Assert
+        assertEquals("08/10/1905", minima);
+        assertTrue(aceptaLaMinima);
+        assertFalse(aceptaUnDiaAntes);
+    }
+
 }

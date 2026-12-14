@@ -22,6 +22,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.ispc.todostock.network.ApiClient;
 import com.ispc.todostock.network.EditarUsuarioRequest;
+import com.ispc.todostock.network.ErrorApiParser;
 import com.ispc.todostock.network.UsuarioApiService;
 import com.ispc.todostock.network.UsuarioDto;
 import com.ispc.todostock.sesion.SesionManager;
@@ -93,7 +94,7 @@ public class UsuariosActivosFragment extends Fragment implements UsuarioActivoAd
         progressBar.setVisibility(View.VISIBLE);
         tvVacio.setVisibility(View.GONE);
 
-        usuarioApi.listarUsuarios().enqueue(new Callback<List<UsuarioDto>>() {
+        usuarioApi.listarUsuarios("activos").enqueue(new Callback<List<UsuarioDto>>() {
             @Override
             public void onResponse(@NonNull Call<List<UsuarioDto>> call, @NonNull Response<List<UsuarioDto>> response) {
                 if (!isAdded()) return;
@@ -131,7 +132,7 @@ public class UsuariosActivosFragment extends Fragment implements UsuarioActivoAd
                     || (operadorEmail != null && operadorEmail.equalsIgnoreCase(u.email))) {
                 continue;
             }
-            if (!u.isActive || u.esPendiente()) {
+            if (!u.isActive || u.esPendiente() || u.esAnonimizado()) {
                 continue;
             }
             // Un administrador estándar no puede gestionar cuentas de otros administradores (ADR-0008).
@@ -171,6 +172,10 @@ public class UsuariosActivosFragment extends Fragment implements UsuarioActivoAd
         etNombre.setText(usuario.nombre);
         etEmail.setText(usuario.email);
         etDni.setText(usuario.dni);
+
+        LimpiarErrorWatcher.aplicar(etNombre, tilNombre);
+        LimpiarErrorWatcher.aplicar(etEmail, tilEmail);
+        LimpiarErrorWatcher.aplicar(etDni, tilDni);
 
         // El rol solo se envía si el Super Administrador elige uno; si no, queda como estaba.
         final Integer[] rolElegido = {null};
@@ -257,34 +262,33 @@ public class UsuariosActivosFragment extends Fragment implements UsuarioActivoAd
      */
     private void mostrarErrorEdicion(Response<ResponseBody> response,
                                      TextInputLayout tilNombre, TextInputLayout tilEmail, TextInputLayout tilDni) {
-        String mensaje = getString(R.string.usuarios_error_editar, response.code());
-        try {
-            JSONObject json = new JSONObject(response.errorBody() != null ? response.errorBody().string() : "");
-            boolean campoAfectado = false;
-            if (json.has("nombre")) {
-                tilNombre.setError(json.getJSONArray("nombre").getString(0));
-                campoAfectado = true;
-            }
-            if (json.has("email")) {
-                tilEmail.setError(json.getJSONArray("email").getString(0));
-                campoAfectado = true;
-            }
-            if (json.has("dni")) {
-                tilDni.setError(json.getJSONArray("dni").getString(0));
-                campoAfectado = true;
-            }
+        String fallback = getString(R.string.usuarios_error_editar, response.code());
+        try (ResponseBody body = response.errorBody()) {
+            JSONObject json = ErrorApiParser.parsear(body != null ? body.string() : null);
+            JSONObject campos = ErrorApiParser.extraerCampos(json);
+
+            boolean campoAfectado = aplicarErrorCampo(campos, "nombre", tilNombre, null);
+            campoAfectado |= aplicarErrorCampo(
+                    campos, "email", tilEmail, getString(R.string.registro_error_email_registrado));
+            campoAfectado |= aplicarErrorCampo(
+                    campos, "dni", tilDni, getString(R.string.registro_error_dni_registrado));
             if (campoAfectado) return;
 
-            if (json.has("rol_id")) {
-                mensaje = json.getJSONArray("rol_id").getString(0);
-            } else if (json.has("detail")) {
-                mensaje = json.getString("detail");
-            } else if (json.has("error")) {
-                mensaje = json.getString("error");
-            }
-        } catch (Exception ignored) {
+            Toast.makeText(requireContext(), ErrorApiParser.mensajeGeneral(json, fallback), Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(requireContext(), fallback, Toast.LENGTH_LONG).show();
         }
-        Toast.makeText(requireContext(), mensaje, Toast.LENGTH_LONG).show();
+    }
+
+    private static boolean aplicarErrorCampo(JSONObject campos, String clave,
+                                             TextInputLayout til, String textoDuplicado) {
+        String mensaje = ErrorApiParser.normalizarDuplicado(
+                ErrorApiParser.primerMensaje(campos, clave), textoDuplicado);
+        if (mensaje == null) {
+            return false;
+        }
+        til.setError(mensaje);
+        return true;
     }
 
     private static String texto(TextInputEditText campo) {

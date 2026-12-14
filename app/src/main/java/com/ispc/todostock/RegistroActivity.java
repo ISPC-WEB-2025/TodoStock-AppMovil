@@ -24,6 +24,7 @@ import com.ispc.todostock.validacion.Validadores;
 import com.ispc.todostock.validacion.Validadores.RequisitoPassword;
 
 import org.json.JSONObject;
+import org.json.JSONArray;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -83,7 +84,15 @@ public class RegistroActivity extends AppCompatActivity {
                 etFecha,
                 tilFecha,
                 getString(R.string.registro_error_fecha),
-                getString(R.string.registro_error_edad, Validadores.EDAD_MINIMA));
+                getString(R.string.registro_error_edad, Validadores.EDAD_MINIMA),
+                getString(R.string.registro_error_edad_maxima, Validadores.EDAD_MAXIMA));
+
+
+        LimpiarErrorWatcher.aplicar(etNombre, tilNombre);
+        LimpiarErrorWatcher.aplicar(etEmail, tilEmail);
+        LimpiarErrorWatcher.aplicar(etDni, tilDni);
+        LimpiarErrorWatcher.aplicar(etPassword, tilPassword);
+        LimpiarErrorWatcher.aplicar(etConfirmar, tilConfirmar);
 
         // TK52: abre la pantalla con los términos y la política de privacidad.
         findViewById(R.id.tvVerTerminos).setOnClickListener(v ->
@@ -136,7 +145,12 @@ public class RegistroActivity extends AppCompatActivity {
             // #221: edad mínima para registrarse.
             tilFecha.setError(getString(R.string.registro_error_edad, Validadores.EDAD_MINIMA));
             todoValido = false;
+        } else if (!Validadores.esEdadMaximaValida(fecha)) {
+        // #336: edad máxima, misma regla que el backend.
+        tilFecha.setError(getString(R.string.registro_error_edad_maxima, Validadores.EDAD_MAXIMA));
+        todoValido = false;
         }
+
         Set<RequisitoPassword> faltantes = Validadores.requisitosFaltantes(password);
         if (!faltantes.isEmpty()) {
             tilPassword.setError(mensajeDePassword(faltantes));
@@ -253,12 +267,31 @@ public class RegistroActivity extends AppCompatActivity {
             mostrado = true;
         }
         if (detalles != null && (detalles.has("fecha_nacimiento") || detalles.has("fdn"))) {
-            tilFecha.setError(getString(R.string.registro_error_edad, Validadores.EDAD_MINIMA));
+            // #336: se muestra el mensaje real del servidor (mayor de edad, edad máxima, fecha futura...)
+            String mensajeServidor = primerMensaje(detalles, "fecha_nacimiento", "fdn");
+            tilFecha.setError(mensajeServidor != null
+                    ? mensajeServidor
+                    : getString(R.string.registro_error_edad, Validadores.EDAD_MINIMA));
             mostrado = true;
         }
         if (!mostrado) {
             mostrarErrorGeneral(getString(R.string.registro_error_generico));
         }
+    }
+    /**
+     * Primer mensaje de error que el servidor devolvió para alguno de los campos dados.
+     * El valor puede venir como lista ({"campo": ["msg"]}) o como texto. Devuelve null si no hay ninguno.
+     */
+    private static String primerMensaje(JSONObject detalles, String... campos) {
+        if (detalles == null) return null;
+        for (String campo : campos) {
+            JSONArray lista = detalles.optJSONArray(campo);
+            String mensaje = (lista != null && lista.length() > 0)
+                    ? lista.optString(0)
+                    : detalles.optString(campo, "");
+            if (mensaje != null && !mensaje.trim().isEmpty()) return mensaje.trim();
+        }
+        return null;
     }
 
     private void mostrarRegistroExitoso() {

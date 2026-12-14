@@ -5,9 +5,11 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.Toast;
 
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
@@ -36,6 +38,7 @@ public class LoginActivity extends AppCompatActivity {
     private EditText etUsuario;   // Recibe el email (el id se mantiene para no romper la TK92)
     private EditText etPassword;
     private Button btnLogin;
+    private CheckBox cbRecordarSesion;
 
     private CharSequence textoBotonOriginal;
     private LoginViewModel viewModel;
@@ -50,6 +53,7 @@ public class LoginActivity extends AppCompatActivity {
         etUsuario = findViewById(R.id.etUsuario);
         etPassword = findViewById(R.id.etPassword);
         btnLogin = findViewById(R.id.btnLogin);
+        cbRecordarSesion = findViewById(R.id.cbRecordarSesion);
         textoBotonOriginal = btnLogin.getText();
 
         // TK92: limpia el error apenas el usuario modifica el campo
@@ -90,7 +94,10 @@ public class LoginActivity extends AppCompatActivity {
                 tilPassword.setError(getString(R.string.login_error_credenciales));
                 break;
             case CUENTA_PENDIENTE:
-                mostrarCuentaPendiente();
+                mostrarDialogoCuentaInactiva(R.string.login_pendiente_titulo, R.string.login_pendiente_mensaje);
+                break;
+            case CUENTA_DESACTIVADA:
+                mostrarDialogoCuentaInactiva(R.string.login_desactivada_titulo, R.string.login_desactivada_mensaje);
                 break;
             case SIN_CONEXION:
                 mostrarMensaje(getString(R.string.login_error_conexion));
@@ -104,7 +111,7 @@ public class LoginActivity extends AppCompatActivity {
 
     /** Guarda la sesión y abre el menú principal con el nombre y el rol del usuario. */
     private void iniciarSesion(LoginResponse datos) {
-        SesionManager.getInstance(this).guardarSesion(datos);
+        SesionManager.getInstance(this).guardarSesion(datos, cbRecordarSesion.isChecked());
 
         String rol = getString(datos.isEsAdmin() ? R.string.login_rol_admin : R.string.login_rol_empleado);
 
@@ -117,10 +124,10 @@ public class LoginActivity extends AppCompatActivity {
         finish();
     }
 
-    private void mostrarCuentaPendiente() {
+    private void mostrarDialogoCuentaInactiva(@StringRes int titulo, @StringRes int mensaje) {
         new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.login_pendiente_titulo)
-                .setMessage(R.string.login_pendiente_mensaje)
+                .setTitle(titulo)
+                .setMessage(mensaje)
                 .setPositiveButton(R.string.login_aceptar, null)
                 .show();
     }

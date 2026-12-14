@@ -36,6 +36,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textPersonName"
+                android:maxLength="50"
                 android:textColor="@color/color_texto" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -52,6 +53,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textEmailAddress"
+                android:maxLength="100"
                 android:textColor="@color/color_texto" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -68,6 +70,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="number"
+                android:maxLength="8"
                 android:textColor="@color/color_texto" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -126,6 +129,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textPassword"
+                android:maxLength="64"
                 android:textColor="@color/color_texto" />
         </com.google.android.material.textfield.TextInputLayout>
 
