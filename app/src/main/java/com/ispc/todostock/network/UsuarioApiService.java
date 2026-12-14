@@ -10,6 +10,7 @@ import retrofit2.http.GET;
 import retrofit2.http.PATCH;
 import retrofit2.http.POST;
 import retrofit2.http.Path;
+import retrofit2.http.Query;
 
 /**
  * TK109 / TK37 - Servicio de API para administración de usuarios y roles.
@@ -25,9 +26,9 @@ public interface UsuarioApiService {
     @GET("api/usuarios/roles/")
     Call<List<RolDto>> obtenerRoles();
 
-    /** Obtiene la lista completa de usuarios (activos y pendientes). */
+    /** Obtiene la lista de usuarios, filtrada opcionalmente por estado (activos, pendientes, inactivos). */
     @GET("api/usuarios/")
-    Call<List<UsuarioDto>> listarUsuarios();
+    Call<List<UsuarioDto>> listarUsuarios(@Query("estado") String estado);
 
     /** Crea un usuario nuevo directamente (activo con rol). */
     @POST("api/usuarios/")

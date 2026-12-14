@@ -72,7 +72,7 @@ public class PendientesFragment extends Fragment implements UsuarioPendienteAdap
         progressBar.setVisibility(View.VISIBLE);
         tvVacio.setVisibility(View.GONE);
 
-        usuarioApi.listarUsuarios().enqueue(new Callback<List<UsuarioDto>>() {
+        usuarioApi.listarUsuarios("pendientes").enqueue(new Callback<List<UsuarioDto>>() {
             @Override
             public void onResponse(@NonNull Call<List<UsuarioDto>> call, @NonNull Response<List<UsuarioDto>> response) {
                 if (!isAdded()) return;

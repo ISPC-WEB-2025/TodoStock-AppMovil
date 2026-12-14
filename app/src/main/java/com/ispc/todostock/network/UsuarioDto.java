@@ -38,18 +38,43 @@ public class UsuarioDto {
     @SerializedName("es_empleado")
     public boolean esEmpleado;
 
+    @SerializedName("anonimizado")
+    public boolean anonimizado;
+
+    @SerializedName("fecha_baja")
+    public String fechaBaja;
+
+    @SerializedName("estado")
+    public String estado;
+
     public UsuarioDto() {
     }
 
+    public boolean esAnonimizado() {
+        return anonimizado || "anonimizado".equalsIgnoreCase(estado);
+    }
+
     public boolean esActivo() {
+        if (esAnonimizado()) return false;
+        if (estado != null && !estado.isEmpty()) {
+            return "activo".equalsIgnoreCase(estado);
+        }
         return isActive && rol != null;
     }
 
     public boolean esPendiente() {
-        return !isActive && rol == null;
+        if (esAnonimizado()) return false;
+        if (estado != null && !estado.isEmpty()) {
+            return "pendiente".equalsIgnoreCase(estado);
+        }
+        return !isActive && rol == null && fechaBaja == null;
     }
 
     public boolean esDeshabilitado() {
-        return !isActive && rol != null;
+        if (esAnonimizado()) return false;
+        if (estado != null && !estado.isEmpty()) {
+            return "inactivo".equalsIgnoreCase(estado);
+        }
+        return !isActive && (rol != null || fechaBaja != null);
     }
 }

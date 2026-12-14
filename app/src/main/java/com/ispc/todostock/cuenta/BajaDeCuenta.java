@@ -25,11 +25,8 @@ import retrofit2.Response;
  * TK52 - "Darme de baja" (derecho de arrepentimiento).
  *
  * Pide confirmación, llama a DELETE /api/usuarios/me/ y, si sale bien, borra la
- * sesión guardada y vuelve al Login. La cuenta queda desactivada en el backend:
- * no se puede volver a ingresar hasta que un Administrador la reactive.
- *
- * Pendiente en el backend (no se resuelve desde la app): anonimizar los datos
- * personales y registrar la baja en la auditoría (TK51).
+ * sesión guardada y vuelve al Login. La baja es definitiva: el backend anonimiza
+ * los datos personales y registra el evento en auditoría.
  *
  * Uso, desde cualquier pantalla:
  *     new BajaDeCuenta(this).iniciar();

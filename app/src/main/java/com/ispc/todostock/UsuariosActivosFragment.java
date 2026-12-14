@@ -93,7 +93,7 @@ public class UsuariosActivosFragment extends Fragment implements UsuarioActivoAd
         progressBar.setVisibility(View.VISIBLE);
         tvVacio.setVisibility(View.GONE);
 
-        usuarioApi.listarUsuarios().enqueue(new Callback<List<UsuarioDto>>() {
+        usuarioApi.listarUsuarios("activos").enqueue(new Callback<List<UsuarioDto>>() {
             @Override
             public void onResponse(@NonNull Call<List<UsuarioDto>> call, @NonNull Response<List<UsuarioDto>> response) {
                 if (!isAdded()) return;
@@ -131,7 +131,7 @@ public class UsuariosActivosFragment extends Fragment implements UsuarioActivoAd
                     || (operadorEmail != null && operadorEmail.equalsIgnoreCase(u.email))) {
                 continue;
             }
-            if (!u.isActive || u.esPendiente()) {
+            if (!u.isActive || u.esPendiente() || u.esAnonimizado()) {
                 continue;
             }
             // Un administrador estándar no puede gestionar cuentas de otros administradores (ADR-0008).

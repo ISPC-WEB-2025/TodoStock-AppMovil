@@ -57,7 +57,7 @@ El alcance se fue ampliando en cada sprint:
 
 #### B. Sprint 2 (Ciclo Activo en Ejecución — Cierre 13/10)
 * **Autenticación y Menú por Roles (US01 / #55):**
-  * Login contra API REST (`POST /api/usuarios/login/`) recibiendo Access y Refresh JWT.
+  * Login contra API REST (`POST /api/usuarios/login/`) recibiendo Access y Refresh JWT, con diferenciación de respuestas HTTP `403` por `motivo` (`pendiente_aprobacion` vs. `cuenta_desactivada`, #334).
   * Almacenamiento seguro del token en `EncryptedSharedPreferences` (`SesionManager`), con opción "Recordar mi sesión" (#332).
   * Inyección automática del header `Authorization: Bearer <token>` mediante `AuthInterceptor`.
   * Diferenciación de vistas en Menú Principal según rol (`Administrador` vs. `Empleado`).
@@ -86,7 +86,7 @@ El alcance se fue ampliando en cada sprint:
   * **Regla de Edad Mínima (#221):** Validación estricta que exige ser mayor o igual a 18 años para solicitar cuenta.
 * **Legislación y Protección de Datos Personales (US11 / #67):**
   * Lectura y aceptación obligatoria de Términos y Condiciones y Política de Privacidad antes del registro.
-  * Funcionalidad de autoservicio *"Darme de baja"* (`DELETE /api/usuarios/me/`) con confirmación modal y deslogueo.
+  * Funcionalidad de autoservicio *"Darme de baja"* (`DELETE /api/usuarios/me/`) con confirmación modal de baja definitiva, anonimización de datos personales y deslogueo (#334).
 * **Ciberseguridad y Auditoría (RNF-SEG / #68):**
   * Casos de prueba `TC-SEG-01` a `TC-SEG-05`: expiración de sesión, fortaleza de contraseñas, control de accesos (401/403), protección contra fuerza bruta y registro en tabla `LogAuditoria`.
 * **Mínimos indispensables de Automatización (Épica #200 / MIN-AUT):**
@@ -140,6 +140,7 @@ La estrategia se basa en la pirámide de automatización de pruebas de software,
   * `MovimientoRequestTest.java` (`AUT-UNIT-05` / #302): Suite de pruebas unitarias locales en JVM con JUnit 4 y patrón AAA que valida la correcta construcción y serialización JSON de los payloads de `MovimientoRequest` (Traslado, Entrada/Ingreso, Salida/Venta, Salida/Merma) y partición de equivalencia/valores límite en cantidad.
   * `BajaDeProductoTest.java` (`AUT-UNIT-06` / #319): Suite de pruebas unitarias locales con patrón AAA que valida la detección de la marca `[INACTIVO]` y la exclusión de productos inactivos en selectores de movimientos.
   * `MascaraFechaWatcherTest.java` (#325): Suite de pruebas unitarias locales en JVM con JUnit 4 y patrón AAA que valida el formateo interactivo de fecha (`dd/MM/yyyy`), la inserción automática y borrado seguro de barras separadoras sin bucles, la normalización de texto pegado y el truncado a 10 caracteres.
+  * `UsuarioDtoTest.java` (#334): Suite de pruebas unitarias locales en JVM con JUnit 4 y patrón AAA que valida la clasificación de los 4 estados del ciclo de vida del usuario (`activo`, `pendiente`, `inactivo` y `anonimizado`) y el fallback con `fecha_baja`.
 
 ### 3.2 Nivel 2: Integración de Red y Contratos API (`AUT-NET-01` y `AUT-NET-02`)
 * **Herramienta:** `MockWebServer` (Square).
@@ -147,6 +148,7 @@ La estrategia se basa en la pirámide de automatización de pruebas de software,
 * **Casos mandatorios:**
   1. **Respuesta HTTP 200 (Mock exitoso):** Simula una respuesta JSON válida del backend y comprueba que Retrofit y Gson deserialicen correctamente las entidades del modelo.
   2. **Respuesta HTTP 500 (Manejo de error de servidor):** Simula un error interno del servidor y valida que la capa de repositorio capture la excepción adecuadamente sin provocar un *crash* (ANR o excepción no controlada).
+  3. **Respuestas HTTP 403 diferenciadas y filtros de consulta (`AuthRepositoryTest.java` y `UsuarioApiServiceTest.java` / #334):** Verifica la distinción de `motivo` en `403` de login (`pendiente_aprobacion`, `cuenta_desactivada` y fallback) y el envío de filtros `?estado=activos` / `?estado=pendientes` con campos nullables.
 
 ### 3.3 Nivel 3: Pruebas de API Backend (Caja Negra Independiente)
 * **Herramienta:** Colecciones de Postman ejecutadas contra el backend desplegado en Alwaysdata.
@@ -318,14 +320,15 @@ Para dar cumplimiento a las buenas prácticas de QA y a la consigna académica, 
 
 | Historia de Usuario (HU) | Criterio de Aceptación (CA) | Tareas (TK) | Casos de Prueba / Tests Automatizados Asociados |
 |---|---|---|---|
-| **US01: Login y Menú** | Credenciales válidas acceden según rol; datos vacíos bloquean; opción "Recordar mi sesión" controla persistencia; cierre de sesión borra token. | TK05, TK07, TK48, TK92, #332 | `TC-L-01`, `TC-L-02`, `TC-L-03`, `TC-L-04`<br>`LoginViewModelTest` (`AUT-UNIT-02`)<br>`SesionManagerTest`<br>Espresso Login Flow (`AUT-UI-01`) |
+| **US01: Login y Menú** | Credenciales válidas acceden según rol; datos vacíos bloquean; diferenciación `403` por motivo; opción "Recordar mi sesión" controla persistencia; cierre de sesión borra token. | TK05, TK07, TK48, TK92, #332, #334 | `TC-L-01`, `TC-L-02`, `TC-L-03`, `TC-L-04`<br>`LoginViewModelTest` (`AUT-UNIT-02`)<br>`AuthRepositoryTest` (`403` por motivo)<br>`SesionManagerTest`<br>Espresso Login Flow (`AUT-UI-01`) |
 | **US02: Sucursales** | Listado real desde API; selección transfiere ID por Intent. | TK12 | `TC-SSUC-01`, `TC-SSUC-02` |
 | **US03: Stock** | Stock en tiempo real; alerta visual si está bajo el umbral. | TK16, TK17, TK61 | `TC-STK-01`, `TC-STK-02`<br>`StockItemTest` (`AUT-UNIT-02`) |
 | **US04: Contacto** | Formulario valida y envía mensaje exitosamente a soporte. | TK42 | `TC-C-01` |
 | **US05 & US09: Productos** | Solo Admin da de alta/edita/elimina; código único; campos obligatorios; exclusión de inactivos. | TK23, TK38, TK39, TK93, TK122 | `TC-CP-01`, `TC-CP-02`<br>`BajaDeProductoTest` (`AUT-UNIT-06`) |
 | **US06: Movimientos** | Traslado atómico (origen != destino); Ingreso restringido a Casa Central; Salida por venta; Mermas/Roturas; cantidad > 0 y stock suficiente; buscador integrado de producto; exclusión de inactivos. | TK27, TK115, TK116, TK117, TK118, TK122 | `TC-MOV-001` a `TC-MOV-011`<br>`MovimientoRequestTest` (`AUT-UNIT-05`)<br>`BajaDeProductoTest` (`AUT-UNIT-06`)<br>`ValidadoresTest#cantidadValida`<br>`ValidadoresTest#origenYDestinoDistintos` |
 | **US07: Registro** | Alta con cuenta pendiente; DNI 7/8 dígitos; password robusta; mayor de 18 años; máscara y validación temprana de fecha. | TK34, TK35, TK47, TK60, #325 | `TC-REG-API-01..05`<br>`ValidadoresTest` (15 tests de contraseñas, DNI, fecha y edad)<br>`MascaraFechaWatcherTest` (10 tests de máscara y formato)<br>`TC-REG-EDAD-01..02`<br>`TC-REG-01..04` |
-| **US11: Legislación** | Términos obligatorios antes de registro; opción 'Darme de baja' borra sesión y audita. | TK52 | `TC-SEG-05` (Parte 1 y 2) |
+| **US08: Gestión de usuarios** | Listado filtrado por estado (`activos`/`pendientes`); exclusión de anonimizados; edición y baja administrativa. | TK37, TK109, #334 | `UsuarioDtoTest`<br>`UsuarioApiServiceTest` |
+| **US11: Legislación** | Términos obligatorios antes de registro; opción 'Darme de baja' definitiva con anonimización de datos personales, borrado de sesión y auditoría. | TK52, #334 | `TC-SEG-05` (Parte 1 y 2) |
 | **RNF-SEG: Seguridad** | Expiración de token; protección fuerza bruta; tabla LogAuditoria. | TK46, TK49, TK51 | `TC-SEG-01`, `TC-SEG-02`, `TC-SEG-03`, `TC-SEG-04`, `TC-SEG-05` |
 
 ### 9.3 Especificación de Casos de Prueba: Módulo Movimientos Ampliado (Sprint 2 / TK118)
