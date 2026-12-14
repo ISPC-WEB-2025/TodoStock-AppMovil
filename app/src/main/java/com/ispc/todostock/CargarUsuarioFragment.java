@@ -20,6 +20,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.ispc.todostock.network.ApiClient;
 import com.ispc.todostock.network.CrearUsuarioRequest;
+import com.ispc.todostock.network.ErrorApiParser;
 import com.ispc.todostock.network.RolDto;
 import com.ispc.todostock.network.UsuarioApiService;
 import com.ispc.todostock.sesion.SesionManager;
@@ -295,44 +296,41 @@ public class CargarUsuarioFragment extends Fragment {
     }
 
     private void manejarErrorServidor(Response<ResponseBody> response) {
-        try {
-            String errorJson = response.errorBody() != null ? response.errorBody().string() : "";
-            JSONObject json = new JSONObject(errorJson);
+        String fallback = "Error al crear usuario (" + response.code() + ")";
+        try (ResponseBody body = response.errorBody()) {
+            JSONObject json = ErrorApiParser.parsear(body != null ? body.string() : null);
+            JSONObject campos = ErrorApiParser.extraerCampos(json);
 
-            boolean campoAfectado = false;
-            if (json.has("email")) {
-                tilEmail.setError(json.getJSONArray("email").getString(0));
+            boolean campoAfectado = aplicarErrorCampo(
+                    campos, "email", tilEmail, getString(R.string.registro_error_email_registrado));
+            campoAfectado |= aplicarErrorCampo(
+                    campos, "dni", tilDni, getString(R.string.registro_error_dni_registrado));
+            campoAfectado |= aplicarErrorCampo(campos, "nombre", tilNombre, null);
+            if (!aplicarErrorCampo(campos, "fecha_nacimiento", tilFdn, null)) {
+                campoAfectado |= aplicarErrorCampo(campos, "fdn", tilFdn, null);
+            } else {
                 campoAfectado = true;
             }
-            if (json.has("dni")) {
-                tilDni.setError(json.getJSONArray("dni").getString(0));
-                campoAfectado = true;
-            }
-            if (json.has("nombre")) {
-                tilNombre.setError(json.getJSONArray("nombre").getString(0));
-                campoAfectado = true;
-            }
-            if (json.has("fecha_nacimiento")) {
-                tilFdn.setError(json.getJSONArray("fecha_nacimiento").getString(0));
-                campoAfectado = true;
-            }
-            if (json.has("rol_id")) {
-                tilRol.setError(json.getJSONArray("rol_id").getString(0));
-                campoAfectado = true;
-            }
-            if (json.has("password")) {
-                tilPassword.setError(json.getJSONArray("password").getString(0));
-                campoAfectado = true;
-            }
+            campoAfectado |= aplicarErrorCampo(campos, "rol_id", tilRol, null);
+            campoAfectado |= aplicarErrorCampo(campos, "password", tilPassword, null);
 
-            if (json.has("error")) {
-                Toast.makeText(requireContext(), json.getString("error"), Toast.LENGTH_LONG).show();
-            } else if (!campoAfectado) {
-                Toast.makeText(requireContext(), "Error al crear usuario (" + response.code() + ")", Toast.LENGTH_SHORT).show();
+            if (!campoAfectado) {
+                Toast.makeText(requireContext(), ErrorApiParser.mensajeGeneral(json, fallback), Toast.LENGTH_LONG).show();
             }
         } catch (Exception e) {
-            Toast.makeText(requireContext(), "Error al procesar la solicitud (" + response.code() + ")", Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), fallback, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private static boolean aplicarErrorCampo(JSONObject campos, String clave,
+                                             TextInputLayout til, String textoDuplicado) {
+        String mensaje = ErrorApiParser.normalizarDuplicado(
+                ErrorApiParser.primerMensaje(campos, clave), textoDuplicado);
+        if (mensaje == null) {
+            return false;
+        }
+        til.setError(mensaje);
+        return true;
     }
 
     private void limpiarCampos() {

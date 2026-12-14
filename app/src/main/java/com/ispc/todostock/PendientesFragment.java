@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.ispc.todostock.network.ApiClient;
 import com.ispc.todostock.network.AprobarUsuarioRequest;
+import com.ispc.todostock.network.ErrorApiParser;
 import com.ispc.todostock.network.UsuarioApiService;
 import com.ispc.todostock.network.UsuarioDto;
 import com.ispc.todostock.sesion.SesionManager;
@@ -164,17 +165,11 @@ public class PendientesFragment extends Fragment implements UsuarioPendienteAdap
                     actualizarEstadoVacio();
                     Toast.makeText(requireContext(), R.string.usuarios_aprobado_ok, Toast.LENGTH_SHORT).show();
                 } else {
-                    String mensajeError = "No se pudo aprobar la solicitud (" + response.code() + ")";
-                    try {
-                        if (response.errorBody() != null) {
-                            String errJson = response.errorBody().string();
-                            JSONObject json = new JSONObject(errJson);
-                            if (json.has("error")) {
-                                mensajeError = json.getString("error");
-                            } else if (json.has("rol_id")) {
-                                mensajeError = json.getJSONArray("rol_id").getString(0);
-                            }
-                        }
+                    String fallback = "No se pudo aprobar la solicitud (" + response.code() + ")";
+                    String mensajeError = fallback;
+                    try (ResponseBody body = response.errorBody()) {
+                        JSONObject json = ErrorApiParser.parsear(body != null ? body.string() : null);
+                        mensajeError = ErrorApiParser.mensajeGeneral(json, fallback);
                     } catch (Exception ignored) {}
                     Toast.makeText(requireContext(), mensajeError, Toast.LENGTH_LONG).show();
                 }
