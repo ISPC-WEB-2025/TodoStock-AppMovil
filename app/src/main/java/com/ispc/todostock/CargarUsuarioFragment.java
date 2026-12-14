@@ -97,7 +97,8 @@ public class CargarUsuarioFragment extends Fragment {
                 etFdn,
                 tilFdn,
                 getString(R.string.usuarios_error_fecha),
-                getString(R.string.usuarios_error_edad, Validadores.EDAD_MINIMA));
+                getString(R.string.usuarios_error_edad, Validadores.EDAD_MINIMA),
+                getString(R.string.usuarios_error_edad_maxima, Validadores.EDAD_MAXIMA));
         agregarWatcher(etPassword, tilPassword);
     }
 
@@ -243,6 +244,9 @@ public class CargarUsuarioFragment extends Fragment {
         } else if (!Validadores.esMayorDeEdad(fdn)) {
             tilFdn.setError(getString(R.string.usuarios_error_edad, Validadores.EDAD_MINIMA));
             valido = false;
+        } else if (!Validadores.esEdadMaximaValida(fdn)) {
+        tilFdn.setError(getString(R.string.usuarios_error_edad_maxima, Validadores.EDAD_MAXIMA));
+        valido = false;
         }
 
         if (rolSeleccionado == null) {
